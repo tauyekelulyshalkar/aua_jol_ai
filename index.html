@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="kk" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUA-JOL AI — Қаланың тыныс алуын реттейтін ЖИ</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="antialiased">
+
+
+
+  <!-- TOP NAVIGATION BAR (Real Madrid style horizontal bar, Navy/Sky palette) -->
+  <header class="top-navbar no-print">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+
+      <!-- Left: Two-tone Brand Logo -->
+      <button type="button" data-nav-page="overview" class="flex items-center gap-2 text-left bg-transparent border-0 cursor-pointer p-0">
+        <span class="text-lg sm:text-xl font-extrabold tracking-tight">
+          <span class="text-sky-400">AUA-JOL</span> <span class="text-white">AI</span>
+        </span>
+      </button>
+
+      <!-- Right (Desktop): 3 Page Links + Compact Language Switcher + API Key Icon Button -->
+      <div class="hidden lg:flex items-center gap-7">
+        <nav class="flex items-center gap-6">
+          <button type="button" class="top-nav-link active" data-nav-page="overview" data-i18n="nav.overview"></button>
+          <button type="button" class="top-nav-link" data-nav-page="simulator" data-i18n="nav.simulator"></button>
+          <button type="button" class="top-nav-link" data-nav-page="insights" data-i18n="nav.insights"></button>
+        </nav>
+
+        <div class="flex items-center gap-2.5 pl-2 border-l border-slate-800">
+          <div class="flex items-center gap-0.5 bg-[#080e1a] p-0.5 rounded-lg border border-slate-800">
+            <button type="button" class="lang-btn active" data-lang-btn="kz">KZ</button>
+            <button type="button" class="lang-btn" data-lang-btn="ru">RU</button>
+            <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+          </div>
+
+          <button id="btn-toggle-snow" type="button" class="top-icon-btn snow-on" title="Қар анимациясы / Snow" aria-label="Toggle Snow">❄</button>
+
+          <button id="btn-open-settings" type="button" class="top-icon-btn" title="API Keys & Supabase" aria-label="API Keys">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right (Mobile): Language + Hamburger Button (☰) -->
+      <div class="flex lg:hidden items-center gap-2">
+        <div class="flex items-center gap-0.5 bg-[#080e1a] p-0.5 rounded-lg border border-slate-800">
+          <button type="button" class="lang-btn active" data-lang-btn="kz">KZ</button>
+          <button type="button" class="lang-btn" data-lang-btn="ru">RU</button>
+          <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+        </div>
+        <button id="btn-toggle-snow-mobile" type="button" class="top-icon-btn snow-on" aria-label="Toggle Snow">❄</button>
+        <button id="btn-hamburger" type="button" class="top-icon-btn" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Navigation Panel -->
+    <div id="mobile-menu" class="mobile-menu-panel lg:hidden px-4 py-3 space-y-1.5">
+      <button type="button" class="mobile-nav-link active" data-nav-page="overview" data-i18n="nav.overview"></button>
+      <button type="button" class="mobile-nav-link" data-nav-page="simulator" data-i18n="nav.simulator"></button>
+      <button type="button" class="mobile-nav-link" data-nav-page="insights" data-i18n="nav.insights"></button>
+      <div class="pt-2 mt-2 border-t border-slate-800 flex items-center justify-between">
+        <span id="sidebar-storage-status" class="text-[11px] text-slate-400"></span>
+        <button id="btn-open-settings-mobile" type="button" class="btn-secondary px-3 py-1.5 text-xs" data-i18n="settingsBtn"></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="min-h-[calc(100vh-4rem)] flex flex-col">
+    <main class="flex-1 w-full max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- PAGE 1: 01. CITY OVERVIEW                                       -->
+        <!-- =============================================================== -->
+        <section id="page-overview" class="app-page active space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="text-xl sm:text-2xl font-semibold text-white tracking-tight" data-i18n="nav.overview"></h1>
+            <button id="btn-hero-sim" type="button" class="btn-primary px-4 py-2 text-xs sm:text-sm">
+              <span data-i18n="overview.ctaSimulator"></span> →
+            </button>
+          </div>
+
+          <!-- Kyzylorda (ҚЗО) Winter Visual Banner -->
+          <div id="kzo-winter-banner" class="kzo-winter-banner p-5 sm:p-6 flex flex-col justify-between">
+            <!-- Snowfall Canvas Scoped Strictly Inside the Banner -->
+            <canvas id="snow-canvas" class="no-print"></canvas>
+            <!-- Custom Kyzylorda Left Bank & Syrdarya Winter SVG Skyline -->
+            <svg class="kzo-banner-skyline" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMax slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="kzoGlow" cx="78%" cy="22%" r="48%">
+                  <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#080E1A" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="riverGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#0c2240" stop-opacity="0.7" />
+                  <stop offset="50%" stop-color="#173d6b" stop-opacity="0.85" />
+                  <stop offset="100%" stop-color="#0a1b33" stop-opacity="0.7" />
+                </linearGradient>
+              </defs>
+              <rect width="1200" height="220" fill="url(#kzoGlow)" />
+              <!-- Winter crescent & subtle stars -->
+              <circle cx="1070" cy="44" r="14" fill="#bae6fd" opacity="0.25" />
+              <circle cx="1075" cy="40" r="12" fill="#0e2240" />
+              <circle cx="920" cy="34" r="1.5" fill="#e0f2fe" opacity="0.65" />
+              <circle cx="980" cy="24" r="1.2" fill="#e0f2fe" opacity="0.5" />
+              <circle cx="840" cy="52" r="1.4" fill="#bae6fd" opacity="0.55" />
+              <circle cx="1135" cy="64" r="1.6" fill="#e0f2fe" opacity="0.6" />
+              <!-- Subtle animated wind streamlines -->
+              <path class="kzo-wind-curve" d="M 520 58 Q 700 32, 890 62 T 1200 48" stroke="#38BDF8" stroke-width="1.6" stroke-opacity="0.42" fill="none" />
+              <path class="kzo-wind-curve" d="M 580 94 Q 770 70, 950 96 T 1200 84" stroke="#2DD4BF" stroke-width="1.3" stroke-opacity="0.34" fill="none" />
+              <!-- Left Bank Skyline Silhouette (SolZhaghalau towers + Youth Center dome + Syrdarya Bridge) -->
+              <g fill="#0b1a30" stroke="#1e3a5f" stroke-width="1">
+                <!-- Left Bank modern residential blocks -->
+                <rect x="640" y="102" width="38" height="82" rx="2" />
+                <rect x="686" y="76" width="44" height="108" rx="2" />
+                <rect x="738" y="114" width="34" height="70" rx="2" />
+                <!-- Youth Center / Cultural Dome landmark -->
+                <path d="M 786 146 Q 828 104 870 146 L 870 184 L 786 184 Z" />
+                <rect x="826" y="102" width="4" height="16" fill="#38BDF8" opacity="0.7" />
+                <!-- Tall Left Bank towers -->
+                <rect x="884" y="84" width="42" height="100" rx="2" />
+                <rect x="934" y="64" width="46" height="120" rx="2" />
+                <rect x="988" y="98" width="36" height="86" rx="2" />
+                <!-- Syrdarya Bridge Arches -->
+                <path d="M 1030 164 Q 1068 122 1106 164 Q 1144 122 1182 164" fill="none" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.55" />
+                <line x1="1025" y1="164" x2="1195" y2="164" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.5" />
+              </g>
+              <!-- Warm & cool lit city windows -->
+              <g fill="#38BDF8" opacity="0.45">
+                <rect x="694" y="88" width="6" height="4" /><rect x="708" y="88" width="6" height="4" />
+                <rect x="694" y="102" width="6" height="4" /><rect x="708" y="116" width="6" height="4" />
+                <rect x="894" y="96" width="6" height="4" /><rect x="908" y="110" width="6" height="4" />
+                <rect x="944" y="78" width="7" height="4" /><rect x="960" y="78" width="7" height="4" />
+                <rect x="944" y="94" width="7" height="4" /><rect x="960" y="108" width="7" height="4" />
+              </g>
+              <!-- Syrdarya River Winter Surface -->
+              <rect x="0" y="182" width="1200" height="38" fill="url(#riverGrad)" />
+              <line x1="0" y1="182" x2="1200" y2="182" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="1" />
+              <!-- Snow caps on ground -->
+              <path d="M 630 182 Q 740 176 860 182 T 1190 182" stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="2" fill="none" />
+            </svg>
+
+            <div class="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div class="space-y-2 max-w-xl">
+                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-[11px] font-semibold tracking-wider">
+                  <span>❄</span>
+                  <span data-i18n="overview.bannerBadge"></span>
+                </div>
+                <div class="text-lg sm:text-xl font-bold text-white tracking-tight" data-i18n="overview.bannerTitle"></div>
+                <p class="text-xs text-slate-300/90" data-i18n="overview.bannerSub"></p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2.5 py-1 rounded-lg bg-[#080e1a]/80 border border-slate-700/80 text-sky-200 font-medium">44.81°N · 65.48°E</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#080e1a]/80 border border-slate-700/80 text-teal-200 font-medium">NE 42% · E 28% · NW 19%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Clean KPI Cards -->
+          <div id="overview-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+          <!-- Clear 2D Map + Colorful Diagrams -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-6 studio-card p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-medium text-slate-200" data-i18n="overview.mapTitle"></h2>
+                  <span id="overview-map-meta" class="text-[11px] text-slate-400"></span>
+                </div>
+                <div class="flex items-center gap-0.5 bg-[#080e1a] p-0.5 rounded-lg border border-slate-800">
+                  <button type="button" class="lang-btn active" data-basemap-btn="street" data-i18n="interact.mapModeStreet"></button>
+                  <button type="button" class="lang-btn" data-basemap-btn="satellite" data-i18n="interact.mapModeSat"></button>
+                </div>
+              </div>
+              <div class="interact-wrapper h-[360px]">
+                <div id="overview-map" class="w-full h-full"></div>
+                <div id="lock-overview-map" class="interact-lock-overlay">
+                  <span class="interact-lock-pill" data-i18n="interact.tapMapToUnlock"></span>
+                </div>
+                <button id="btn-relock-overview-map" type="button" class="interact-active-badge" style="display:none" data-i18n="interact.lockBtn"></button>
+              </div>
+              <!-- Clear Map Legend -->
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400 pt-1">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span><span data-i18n="legend.coolWind"></span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span><span data-i18n="legend.stagnation"></span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span><span data-i18n="legend.fireRoute"></span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span data-i18n="legend.omcRoute"></span></span>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 grid grid-cols-1 gap-5">
+              <div class="studio-card p-5 space-y-3">
+                <h3 class="text-sm font-semibold chart-title-trend" data-i18n="overview.chartTrendTitle"></h3>
+                <div class="h-44 w-full relative">
+                  <canvas id="overview-trend-chart"></canvas>
+                </div>
+              </div>
+
+              <div class="studio-card p-5 space-y-3">
+                <h3 class="text-sm font-semibold chart-title-winds" data-i18n="overview.chartWindsTitle"></h3>
+                <div class="h-44 w-full relative">
+                  <canvas id="overview-winds-chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <details class="studio-accordion">
+            <summary>
+              <span data-i18n="overview.zonesAccordionTitle"></span>
+              <span class="acc-chevron">▾</span>
+            </summary>
+            <div class="acc-body">
+              <div id="overview-zones-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PAGE 2: 02. DIGITAL TWIN SIMULATOR                              -->
+        <!-- =============================================================== -->
+        <section id="page-simulator" class="app-page space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="text-xl sm:text-2xl font-semibold text-white tracking-tight" data-i18n="nav.simulator"></h1>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center bg-[#0d1728] p-1 rounded-lg border border-slate-800">
+                <button id="btn-mode-before" type="button" data-i18n="simulator.compareToggleBefore"></button>
+                <button id="btn-mode-after" type="button" data-i18n="simulator.compareToggleAfter"></button>
+              </div>
+              <button id="btn-ai-optimize" type="button" class="btn-primary px-4 py-2 text-xs sm:text-sm" data-i18n="common.aiOptimize"></button>
+              <button id="btn-green-belt" type="button" class="btn-secondary px-3.5 py-2 text-xs sm:text-sm"></button>
+              <button id="btn-run-sim" type="button" class="btn-secondary px-3.5 py-2 text-xs sm:text-sm" data-i18n="common.runSimulation"></button>
+              <button id="btn-sim-to-insights" type="button" class="btn-secondary px-3.5 py-2 text-xs sm:text-sm">
+                <span data-i18n="common.openInsights"></span> →
+              </button>
+            </div>
+          </div>
+
+          <!-- Core Controls Bar -->
+          <div class="studio-card p-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+              <div class="space-y-1.5">
+                <label class="block text-xs text-slate-400 whitespace-nowrap" data-i18n="simulator.windModeLabel"></label>
+                <select id="sim-wind-mode" class="studio-input w-full px-3 py-2 text-xs"></select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="block text-xs text-slate-400 whitespace-nowrap" data-i18n="simulator.parcelLabel"></label>
+                <select id="sim-parcel" class="studio-input w-full px-3 py-2 text-xs"></select>
+              </div>
+              <div class="space-y-1.5">
+                <label class="block text-xs text-slate-400 whitespace-nowrap" data-i18n="simulator.buildingNameLabel"></label>
+                <input id="sim-name" type="text" class="studio-input w-full px-3 py-2 text-xs" />
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-400" data-i18n="simulator.rotationLabel"></span>
+                  <span id="val-rotation" class="text-white font-medium"></span>
+                </div>
+                <input id="sim-rotation" type="range" min="0" max="175" step="5" />
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-400" data-i18n="simulator.floorsLabel"></span>
+                  <span id="val-floors" class="text-white font-medium"></span>
+                </div>
+                <input id="sim-floors" type="range" min="2" max="24" />
+              </div>
+            </div>
+
+            <!-- Collapsible Extra Dimensions -->
+            <details class="studio-accordion">
+              <summary>
+                <span data-i18n="simulator.advancedAccordion"></span>
+                <span class="acc-chevron">▾</span>
+              </summary>
+              <div class="acc-body grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="space-y-1.5">
+                  <label class="text-xs text-slate-400" data-i18n="simulator.presetLabel"></label>
+                  <select id="sim-preset" class="studio-input w-full px-3 py-2 text-xs"></select>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400" data-i18n="simulator.widthLabel"></span>
+                    <span id="val-width" class="text-white"></span>
+                  </div>
+                  <input id="sim-width" type="range" min="12" max="60" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400" data-i18n="simulator.lengthLabel"></span>
+                    <span id="val-length" class="text-white"></span>
+                  </div>
+                  <input id="sim-length" type="range" min="20" max="130" />
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-slate-400" data-i18n="simulator.heightLabel"></span>
+                    <span id="val-height" class="text-white"></span>
+                  </div>
+                  <input id="sim-height" type="range" min="8" max="85" />
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- 2D Map + 3D Model (Both locked until tapped) -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="studio-card p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-medium text-slate-200" data-i18n="simulator.view2DTitle"></h3>
+                <div class="flex items-center gap-0.5 bg-[#080e1a] p-0.5 rounded-lg border border-slate-800">
+                  <button type="button" class="lang-btn active" data-basemap-btn="street" data-i18n="interact.mapModeStreet"></button>
+                  <button type="button" class="lang-btn" data-basemap-btn="satellite" data-i18n="interact.mapModeSat"></button>
+                </div>
+              </div>
+              <div class="interact-wrapper h-[350px]">
+                <div id="simulator-map" class="w-full h-full"></div>
+                <div id="lock-sim-map" class="interact-lock-overlay">
+                  <span class="interact-lock-pill" data-i18n="interact.tapMapToUnlock"></span>
+                </div>
+                <button id="btn-relock-sim-map" type="button" class="interact-active-badge" style="display:none" data-i18n="interact.lockBtn"></button>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-400"></span>NE 42%</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-teal-400"></span>E 28%</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span>NW 19% (Боран)</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-orange-400"></span>Өрт</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Мед</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-400"></span>🌳</span>
+              </div>
+            </div>
+
+            <div class="studio-card p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-medium text-slate-200" data-i18n="simulator.view3DTitle"></h3>
+                <span id="sim-3d-dims" class="text-[11px] text-slate-400"></span>
+              </div>
+              <div class="interact-wrapper h-[350px]">
+                <div id="simulator-3d-canvas" class="w-full h-full"></div>
+                <div id="lock-sim-3d" class="interact-lock-overlay">
+                  <span class="interact-lock-pill" data-i18n="interact.tap3DToUnlock"></span>
+                </div>
+                <button id="btn-relock-sim-3d" type="button" class="interact-active-badge" style="display:none" data-i18n="interact.lockBtn"></button>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-400"></span><span data-i18n="legend.coolWind"></span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span><span data-i18n="legend.stagnation"></span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2 Clean Focused Modules (NO Sewage/Pipes!): 3 Winds & OMC/Fire Proximity -->
+          <div class="studio-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+              <button id="tab-btn-wind" type="button" class="mod-tab active">
+                <span data-i18n="simulator.tabWind"></span>
+                <span id="tab-wind-score" class="text-xs text-slate-400"></span>
+              </button>
+              <button id="tab-btn-emergency" type="button" class="mod-tab">
+                <span data-i18n="simulator.tabEmergency"></span>
+                <span id="tab-emergency-score" class="text-xs text-slate-400"></span>
+              </button>
+            </div>
+
+            <!-- TAB 1: 3 Kyzylorda Winds + Dual-Mode Cooling & Storm Shield -->
+            <div id="panel-wind" class="space-y-4">
+              <p class="text-xs text-slate-400">
+                <strong class="text-slate-200" data-i18n="common.disclaimerPrefix"></strong>
+                <span data-i18n="simulator.wind.disclaimer"></span>
+              </p>
+
+              <div id="wind-metrics-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+              <!-- Automatic 3-Wind Breakdown Table -->
+              <div class="studio-subcard p-4 overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-slate-400">
+                      <th class="py-2 pr-3" data-i18n="simulator.wind.tableWind"></th>
+                      <th class="py-2 px-3" data-i18n="simulator.wind.tableRole"></th>
+                      <th class="py-2 px-3" data-i18n="simulator.wind.tableSpeed"></th>
+                      <th class="py-2 pl-3 text-right" data-i18n="simulator.wind.tableStatus"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wind-3-table-body" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+
+              <!-- Direct Answer to "Doesn't this cause a blizzard?" -->
+              <div class="studio-subcard p-4 space-y-1">
+                <div class="text-xs font-semibold text-sky-300" data-i18n="simulator.wind.dualModeNoteTitle"></div>
+                <p class="text-xs text-slate-400 leading-relaxed" data-i18n="simulator.wind.dualModeNoteText"></p>
+              </div>
+            </div>
+
+            <!-- TAB 2: OMC & Fire Station Proximity -->
+            <div id="panel-emergency" class="space-y-4" style="display:none">
+              <p class="text-xs text-slate-400">
+                <strong class="text-slate-200" data-i18n="common.disclaimerPrefix"></strong>
+                <span data-i18n="simulator.emergency.disclaimer"></span>
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="studio-subcard p-4">
+                  <div class="text-xs text-slate-400" data-i18n="simulator.emergency.proximityScore"></div>
+                  <div id="em-proximity-score" class="text-2xl font-semibold text-white mt-1"></div>
+                  <div id="em-risk-label" class="text-[11px] text-slate-400 mt-0.5"></div>
+                </div>
+                <div class="studio-subcard p-4">
+                  <div class="text-xs text-slate-400" data-i18n="simulator.emergency.fireTitle"></div>
+                  <div id="em-fire-dist" class="text-xl font-semibold text-white mt-1"></div>
+                  <div id="em-fire-meta" class="text-[11px] text-slate-400 mt-0.5"></div>
+                </div>
+                <div class="studio-subcard p-4">
+                  <div class="text-xs text-slate-400" data-i18n="simulator.emergency.omcTitle"></div>
+                  <div id="em-omc-dist" class="text-xl font-semibold text-white mt-1"></div>
+                  <div id="em-omc-meta" class="text-[11px] text-slate-400 mt-0.5"></div>
+                </div>
+              </div>
+
+              <details class="studio-accordion">
+                <summary>
+                  <span data-i18n="simulator.emergency.blockagesAccordion"></span>
+                  <span class="acc-chevron">▾</span>
+                </summary>
+                <div class="acc-body space-y-3">
+                  <div class="flex justify-end">
+                    <button id="btn-clear-blockages" type="button" class="btn-secondary px-3 py-1.5 text-xs" data-i18n="simulator.emergency.resetBlockages"></button>
+                  </div>
+                  <div id="road-blockages-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- PAGE 3: 03. AI INSIGHTS & REPORTS                               -->
+        <!-- =============================================================== -->
+        <section id="page-insights" class="app-page space-y-6">
+          <div class="print-only border-b border-slate-300 pb-3 mb-4">
+            <div class="text-lg font-bold text-black">AUA-JOL AI — Digital Twin Report</div>
+            <div id="print-timestamp" class="text-xs text-slate-600 mt-1"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <h1 class="text-xl sm:text-2xl font-semibold text-white tracking-tight" data-i18n="nav.insights"></h1>
+            <div class="no-print flex items-center gap-2.5">
+              <button id="btn-generate-ai" type="button" class="btn-primary px-4 py-2 text-xs sm:text-sm" data-i18n="insights.generateBtn"></button>
+              <button id="btn-export-pdf" type="button" class="btn-secondary px-3.5 py-2 text-xs sm:text-sm" data-i18n="insights.exportPdfBtn"></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 studio-card p-5 flex flex-col justify-between gap-4">
+              <div>
+                <span class="text-xs text-slate-400" data-i18n="insights.overallTitle"></span>
+                <div id="ins-building-name" class="text-base font-semibold text-white mt-1"></div>
+                <div id="ins-parcel-name" class="text-xs text-slate-400"></div>
+              </div>
+              <div class="flex items-baseline gap-2">
+                <span id="ins-overall-score" class="text-5xl font-semibold text-white"></span>
+                <span class="text-sm text-slate-400">/ 100</span>
+                <span id="ins-risk-level" class="ml-auto px-2.5 py-1 rounded-md text-xs bg-slate-800 text-slate-200 border border-slate-700"></span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800 text-center">
+                <div class="studio-subcard p-2">
+                  <div class="text-[10px] text-slate-400">3 Winds</div>
+                  <div id="ins-wind-mini" class="text-sm font-semibold text-white"></div>
+                </div>
+                <div class="studio-subcard p-2">
+                  <div class="text-[10px] text-slate-400">Storm</div>
+                  <div id="ins-storm-mini" class="text-sm font-semibold text-white"></div>
+                </div>
+                <div class="studio-subcard p-2">
+                  <div class="text-[10px] text-slate-400">OMC/Fire</div>
+                  <div id="ins-em-mini" class="text-sm font-semibold text-white"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-8 studio-card p-5 space-y-4">
+              <div class="studio-subcard px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span id="ins-ai-status-title" class="font-medium text-slate-200"></span>
+                <span id="ins-ai-notice" class="text-slate-400"></span>
+              </div>
+
+              <div class="space-y-1">
+                <h2 class="text-xs font-medium uppercase tracking-wider text-slate-400" data-i18n="insights.execSummaryTitle"></h2>
+                <p id="ins-exec-summary" class="text-sm text-slate-200 leading-relaxed"></p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="studio-subcard p-4 space-y-2">
+                  <div class="text-xs font-semibold text-slate-200" data-i18n="insights.keyRisksTitle"></div>
+                  <ul id="ins-risks-list" class="space-y-1.5 text-xs text-slate-300 leading-relaxed"></ul>
+                </div>
+                <div class="studio-subcard p-4 space-y-2">
+                  <div class="text-xs font-semibold text-slate-200" data-i18n="insights.recommendationsTitle"></div>
+                  <ul id="ins-recs-list" class="space-y-1.5 text-xs text-slate-300 leading-relaxed"></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <details class="studio-accordion">
+            <summary>
+              <span data-i18n="insights.moduleDetailsAccordion"></span>
+              <span class="acc-chevron">▾</span>
+            </summary>
+            <div class="acc-body grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="studio-subcard p-3.5">
+                <div class="font-semibold text-slate-200 mb-1">Табиғи кондиционер (Жаз)</div>
+                <p id="ins-note-cooling" class="text-slate-400"></p>
+              </div>
+              <div class="studio-subcard p-3.5">
+                <div class="font-semibold text-slate-200 mb-1">Бораннан қорғаныс (СБ)</div>
+                <p id="ins-note-storm" class="text-slate-400"></p>
+              </div>
+              <div class="studio-subcard p-3.5">
+                <div class="font-semibold text-slate-200 mb-1">ОМЦ & Өрт сөндіру</div>
+                <p id="ins-note-emergency" class="text-slate-400"></p>
+              </div>
+            </div>
+          </details>
+
+          <details id="acc-compare" class="studio-accordion">
+            <summary>
+              <span data-i18n="insights.compareAccordion"></span>
+              <span class="acc-chevron">▾</span>
+            </summary>
+            <div class="acc-body space-y-4">
+              <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1" data-i18n="insights.runALabel"></label>
+                  <select id="compare-select-a" class="studio-input w-full px-3 py-2 text-xs"></select>
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-400 block mb-1" data-i18n="insights.runBLabel"></label>
+                  <select id="compare-select-b" class="studio-input w-full px-3 py-2 text-xs"></select>
+                </div>
+              </div>
+
+              <div class="studio-subcard p-4 space-y-2">
+                <h3 class="text-xs font-semibold chart-title-compare" data-i18n="insights.compareChartTitle"></h3>
+                <div class="h-48 w-full relative">
+                  <canvas id="insights-compare-chart"></canvas>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-slate-400">
+                      <th class="py-2 pr-3">Metric</th>
+                      <th id="compare-th-a" class="py-2 px-3 text-slate-300"></th>
+                      <th id="compare-th-b" class="py-2 px-3 text-slate-300"></th>
+                      <th class="py-2 pl-3 text-right" data-i18n="common.delta"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="compare-table-body" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+
+          <details class="no-print studio-accordion">
+            <summary>
+              <span data-i18n="insights.historyAccordion"></span>
+              <span class="acc-chevron">▾</span>
+            </summary>
+            <div class="acc-body">
+              <div id="insights-history-list" class="space-y-2 max-h-[360px] overflow-y-auto"></div>
+            </div>
+          </details>
+
+          <footer class="print-only text-[11px] text-slate-500 border-t border-slate-300 pt-3" data-i18n="insights.printFooter"></footer>
+        </section>
+
+      </main>
+  </div>
+
+  <!-- Optional API & Supabase Modal -->
+  <div id="settings-modal" class="no-print hidden fixed inset-0 z-[1000] items-center justify-center bg-black/75 p-4">
+    <div class="studio-card max-w-md w-full p-6 space-y-4">
+      <div>
+        <h3 class="text-base font-semibold text-white" data-i18n="modal.title"></h3>
+        <p class="text-xs text-slate-400 mt-1 leading-relaxed" data-i18n="modal.subtitle"></p>
+      </div>
+      <div class="space-y-3">
+        <div class="space-y-1">
+          <label class="text-xs text-slate-300" data-i18n="modal.geminiLabel"></label>
+          <input id="cfg-gemini" type="password" placeholder="AIza..." class="studio-input w-full px-3 py-2 text-xs" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-slate-400" data-i18n="modal.supabaseUrlLabel"></label>
+          <input id="cfg-sb-url" type="text" placeholder="https://xxxx.supabase.co" class="studio-input w-full px-3 py-2 text-xs" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-slate-400" data-i18n="modal.supabaseKeyLabel"></label>
+          <input id="cfg-sb-key" type="password" placeholder="eyJhbGci..." class="studio-input w-full px-3 py-2 text-xs" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-clear-settings" type="button" class="btn-secondary px-3 py-1.5 text-xs" data-i18n="modal.clearBtn"></button>
+        <button id="btn-close-settings" type="button" class="btn-secondary px-3 py-1.5 text-xs" data-i18n="modal.closeBtn"></button>
+        <button id="btn-save-settings" type="button" class="btn-primary px-4 py-1.5 text-xs" data-i18n="modal.saveBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/simulation.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/services.js"></script>
+  <script src="js/snow.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
